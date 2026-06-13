@@ -4,16 +4,21 @@ from dotenv import load_dotenv
 import os
 
 load_dotenv()
-HF_TOKEN = os.environ.get("HF_TOKEN")
 
 app = Flask(__name__)
-app.secret_key = os.urandom(24)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(24))
 
 from markupsafe import Markup
 def nl2br(value):
     return Markup(value.replace("\n" , "<br>\n"))
 
 app.jinja_env.filters['nl2br'] = nl2br
+
+# Build the QA chain once at startup to avoid rebuilding it on every request
+try:
+    qa_chain = create_qa_chain()
+except Exception as e:
+    qa_chain = None
 
 @app.route("/" , methods=["GET","POST"])
 def index():
@@ -29,7 +34,8 @@ def index():
             session["messages"] = messages
 
             try:
-                qa_chain = create_qa_chain()
+                if qa_chain is None:
+                    raise RuntimeError("QA chain failed to initialize. Check your vector store and API token.")
                 response = qa_chain.invoke({"query" : user_input})
                 result = response.get("result" , "No response")
 
@@ -39,7 +45,7 @@ def index():
             except Exception as e:
                 error_msg = f"Error : {str(e)}"
                 return render_template("index.html" , messages = session["messages"] , error = error_msg)
-            
+
         return redirect(url_for("index"))
     return render_template("index.html" , messages=session.get("messages" , []))
 

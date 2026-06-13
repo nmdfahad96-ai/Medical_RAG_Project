@@ -21,11 +21,12 @@ def load_vector_store():
                 allow_dangerous_deserialization=True
             )
         else:
-            logger.warning("No vectore store found..")
+            logger.warning("No vector store found. Run data_loader.py to build it.")
 
     except Exception as e:
         error_message = CustomException("Failed to load vectorstore" , e)
         logger.error(str(error_message))
+        raise error_message
 
 # Creating new vectorstore function
 def save_vector_store(text_chunks):
@@ -39,16 +40,17 @@ def save_vector_store(text_chunks):
 
         db = FAISS.from_documents(text_chunks,embedding_model)
 
-        logger.info("Saving vectorstoree")
+        logger.info("Saving vector store...")
 
         db.save_local(DB_FAISS_PATH)
 
-        logger.info("Vectostore saved sucesfulyy...")
+        logger.info("Vector store saved successfully.")
 
         return db
     
     except Exception as e:
-        error_message = CustomException("Failed to craete new vectorstore " , e)
+        error_message = CustomException("Failed to create new vectorstore" , e)
         logger.error(str(error_message))
+        raise error_message
     
 
